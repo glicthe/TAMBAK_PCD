@@ -1,0 +1,7 @@
+**/__pycache__/
+*.pyc
+dataset_v2_raw/
+dataset_v2_tiles/galis/
+dataset_v2_tiles/pademawu/
+out_v3_*/
+results_v3/*/overlays/
