@@ -1,0 +1,16 @@
+tile_name,location,date,split_spatial,n_instances,area_min_px,area_median_px,area_max_px,fg_coverage_pct,overlap_px_pct
+galis_blok1_03052020_r1c2.png,galis,03052020,train,17,4590,7351,9288,45.7,0.0
+galis_blok1_03052020_r2c4.png,galis,03052020,test,16,4053,6339,8549,40.3,0.0
+galis_blok1_08052023_r1c1.png,galis,08052023,train,19,4779,7762,9501,53.6,0.0
+galis_blok1_08052023_r1c3.png,galis,08052023,val,20,4118,7401,8915,50.6,0.0
+galis_blok1_08052023_r1c4.png,galis,08052023,test,19,4364,7189,8668,48.9,0.0
+galis_blok1_22082022_r1c2.png,galis,22082022,train,19,3820,6889,7956,46.8,0.0
+galis_blok1_22082022_r2c1.png,galis,22082022,train,17,3399,8497,10524,48.1,0.0
+pademawu_blok1_03052020_r1c1.png,pademawu,03052020,train,19,2536,6250,10719,43.5,0.0
+pademawu_blok1_03052020_r1c3.png,pademawu,03052020,val,19,2129,6140,14734,49.1,0.0
+pademawu_blok1_03052020_r2c1.png,pademawu,03052020,train,28,1831,5291,11358,53.6,0.0
+pademawu_blok1_08052023_r1c1.png,pademawu,08052023,train,40,1592,2881,6934,55.0,0.0
+pademawu_blok1_08052023_r2c2.png,pademawu,08052023,train,30,1897,6246,7008,60.6,0.0
+pademawu_blok1_08052023_r2c4.png,pademawu,08052023,test,30,2574,4611,5917,52.1,0.0
+pademawu_blok1_22082022_r1c2.png,pademawu,22082022,train,31,1918,3572,8093,56.9,0.0
+pademawu_blok1_22082022_r1c3.png,pademawu,22082022,val,27,2000,6893,11361,63.3,0.0

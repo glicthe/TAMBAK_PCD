@@ -5,3 +5,16 @@ dataset_v2_tiles/galis/
 dataset_v2_tiles/pademawu/
 out_v3_*/
 results_v3/*/overlays/
+*.pt
+results_v2_sam/weights/
+results_v2_sam/pred_masks/
+results_v2_sam/vis/
+results_v2_unet/checkpoints/
+results_v2_unet/pred_masks/
+dataset_v2_prepro_*/
+dataset_v2_masks/instance/
+dataset_v2_masks/semantic/
+dataset_v2_masks/eroded/
+dataset_v2_masks/boundary/
+dataset_v2_masks/qc_overlay/
+dataset_v2_masks/qc_all_15_tiles.png
