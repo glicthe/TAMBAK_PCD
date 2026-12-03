@@ -16,3 +16,12 @@ CFG = {
     "us_amount": 1.0,
     "lap_amount": 0.5,
 }
+
+
+def apply_overrides(**kwargs):
+    """Update CFG values in-place when CLI overrides are provided."""
+    for k, v in kwargs.items():
+        if v is not None:
+            if k not in CFG:
+                raise KeyError(f"Unknown config key: {k}")
+            CFG[k] = v

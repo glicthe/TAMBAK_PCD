@@ -40,10 +40,10 @@ FIXED = {"method": "canny", "open_k": 3, "max_area": 100000, "channel": "gray"} 
 
 # Method 2: Kirsch edge magnitude, normalised per tile, Otsu threshold, speck removal, dilation.
 GRID_KIRSCH = {
-    "thr_scale": [0.8, 1.0, 1.2],     # multiplier on the Otsu threshold
-    "speck_area": [0, 10, 30],        # drop white components smaller than this (pixels)
-    "dilate_k": [1, 3],               # 1 = no dilation; 3 thickens the edge mask
-    "min_area": [20, 50, 100, 200, 500],
+    "thr_scale": [0.5, 0.65, 0.8, 1.0, 1.2, 1.35, 1.5],     # multiplier on the Otsu threshold
+    "speck_area": [0, 10, 30],                               # drop white components smaller than this (pixels)
+    "dilate_k": [1, 3],                                      # 1 = no dilation; 3 thickens the edge mask
+    "min_area": [5, 10, 20, 50, 100, 200],
 }
 FIXED_KIRSCH = {"method": "kirsch", "open_k": 3, "max_area": 100000, "channel": "gray"}
 
@@ -127,39 +127,88 @@ def read_flow(out, flow, tile):
     return img
 
 
+def _count_from_kirsch(kmag, otsu_t, p):
+    edges = ((kmag > otsu_t * p["thr_scale"]) * 255).astype(np.uint8)
+    if p["speck_area"] > 0:                                    # remove isolated specks, keep the pematang network
+        n0, lab0, st0, _ = cv2.connectedComponentsWithStats(edges, connectivity=8)
+        small = [i for i in range(1, n0) if st0[i, cv2.CC_STAT_AREA] < p["speck_area"]]
+        edges[np.isin(lab0, small)] = 0
+    if p["dilate_k"] > 1:
+        edges = cv2.dilate(edges, np.ones((p["dilate_k"], p["dilate_k"]), np.uint8))
+    regions = cv2.bitwise_not(edges)                               # petak become objects
+    ko = cv2.getStructuringElement(cv2.MORPH_RECT, (p["open_k"], p["open_k"]))
+    regions = cv2.morphologyEx(regions, cv2.MORPH_OPEN, ko)        # drop small specks
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(regions, connectivity=4)
+    keep = [i for i in range(1, n)
+            if p["min_area"] <= stats[i, cv2.CC_STAT_AREA] <= p["max_area"]]
+    return len(keep)
+
+
 def tune(a):
     truth = load_truth(a.truth, "tuning", a.location)
-    imgs = {t: read_flow(a.out, "A", t) for t in truth}
+    imgs = {t: read_flow(a.out, a.flow, t) for t in truth}
     grid, fixed = (GRID_KIRSCH, FIXED_KIRSCH) if a.method == "kirsch" else (GRID, FIXED)
     keys = list(grid)
+
+    precomputed = {}
+    if a.method == "kirsch":
+        for t, img in imgs.items():
+            ch = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if fixed["channel"] == "gray" else img[:, :, {"b": 0, "g": 1, "r": 2}[fixed["channel"]]]
+            kmag = kirsch(ch)
+            otsu_t, _ = cv2.threshold(kmag, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            precomputed[t] = (kmag, otsu_t)
+
     results = []
     for combo in itertools.product(*(grid[k] for k in keys)):
         p = {**fixed, **dict(zip(keys, combo))}
         if p["method"] == "canny" and p["canny_low"] >= p["canny_high"]:
             continue
-        errs = [abs(count_petak(imgs[t], p) - truth[t]) for t in truth]
-        results.append((float(np.mean(errs)), p))
-    results.sort(key=lambda x: x[0])
+        errs = []
+        pcts = []
+        for t in truth:
+            pred = _count_from_kirsch(*precomputed[t], p) if a.method == "kirsch" else count_petak(imgs[t], p)
+            err = abs(pred - truth[t])
+            errs.append(err)
+            if truth[t]:
+                pcts.append(100.0 * err / truth[t])
+        mae = float(np.mean(errs))
+        mape = float(np.mean(pcts)) if pcts else 0.0
+        results.append((mae, mape, p))
+    results.sort(key=lambda x: (x[0], x[1]))
 
-    print(f"Tuning on {len(truth)} tiles, flow A only. Top 5 by MAE:")
-    for mae, p in results[:5]:
-        print(f"  MAE {mae:6.2f}  {p}")
-    best = results[0][1]
-    Path(a.params).write_text(json.dumps(best, indent=2))
+    print(f"Tuning on {len(truth)} tiles, flow {a.flow}. Top 5 by MAE:")
+    for mae, mape, p in results[:5]:
+        print(f"  MAE {mae:6.2f}  MAPE {mape:6.2f}%  {p}")
+    best = {**results[0][2], "tuned_flow": a.flow}
+    out_pf = Path(a.params)
+    out_pf.parent.mkdir(parents=True, exist_ok=True)
+    out_pf.write_text(json.dumps(best, indent=2))
     print(f"Locked parameters written to {a.params}. Do not edit after this.")
 
 
 def run(a):
-    pf = Path(a.params)
-    if not pf.exists():
-        raise SystemExit(f"{a.params} not found. Run 'tune' first.")
-    p = json.loads(pf.read_text())
+    if not a.params_pattern:
+        pf = Path(a.params)
+        if not pf.exists():
+            raise SystemExit(f"{a.params} not found. Run 'tune' first.")
+        shared_p = json.loads(pf.read_text())
+        p_by_flow = {flow: shared_p for flow in a.flows}
+    else:
+        p_by_flow = {}
+        for flow in a.flows:
+            pf = Path(a.params_pattern.format(flow=flow))
+            if not pf.exists():
+                raise SystemExit(f"{pf} not found for flow {flow}. Run 'tune' first.")
+            p_by_flow[flow] = json.loads(pf.read_text())
+
     truth = load_truth(a.truth, "test", a.location)
 
     res_dir = Path(a.results)
     res_dir.mkdir(parents=True, exist_ok=True)
+    (res_dir / "params_used.json").write_text(json.dumps(p_by_flow, indent=2))
     rows = []
     for flow in a.flows:
+        p = p_by_flow[flow]
         for tile, gt in truth.items():
             img = read_flow(a.out, flow, tile)
             if a.overlay:
@@ -214,14 +263,17 @@ if __name__ == "__main__":
         s.add_argument("--location", default=None, help="galis or pademawu; tune/run that location only")
         if name == "tune":
             s.add_argument("--method", default="canny", choices=["canny", "kirsch"])
+            s.add_argument("--flow", default="A", help="Flow to tune on (default A)")
         if name == "run":
             s.add_argument("--flows", default="ABCD")
             s.add_argument("--results", required=True)
             s.add_argument("--overlay", action="store_true")
+            s.add_argument("--params-pattern", default=None, help="Per-flow params path pattern with {flow}, e.g. params/p_{flow}.json")
         s.set_defaults(fn=fn)
     args = p.parse_args()
     if args.params is None:
         base = f"counting_params_{args.location}" if args.location else "counting_params"
         suffix = "_kirsch" if getattr(args, "method", "canny") == "kirsch" else ""
-        args.params = base + suffix + ".json"
+        flow_suffix = f"_{args.flow}" if getattr(args, "flow", "A") != "A" else ""
+        args.params = base + suffix + flow_suffix + ".json"
     args.fn(args)

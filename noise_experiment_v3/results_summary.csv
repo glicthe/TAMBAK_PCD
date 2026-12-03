@@ -1,0 +1,15 @@
+noise,filter,n_tiles,psnr_mean,ssim_mean
+gaussian_noise,none,6,24.663,0.6756
+gaussian_noise,median3,6,28.322,0.8211
+gaussian_noise,median5,6,26.347,0.7493
+gaussian_noise,gaussian3,6,29.764,0.8674
+gaussian_noise,gaussian5,6,28.802,0.854
+gaussian_noise,bilateral25,6,28.195,0.8063
+gaussian_noise,bilateral75,6,30.221,0.8727
+saltpepper_noise,none,6,22.112,0.7264
+saltpepper_noise,median3,6,32.265,0.9301
+saltpepper_noise,median5,6,27.365,0.8057
+saltpepper_noise,gaussian3,6,28.195,0.8387
+saltpepper_noise,gaussian5,6,27.914,0.8283
+saltpepper_noise,bilateral25,6,22.034,0.7056
+saltpepper_noise,bilateral75,6,21.895,0.6604

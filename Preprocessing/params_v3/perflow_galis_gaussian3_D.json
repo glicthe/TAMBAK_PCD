@@ -1,0 +1,11 @@
+{
+  "method": "kirsch",
+  "open_k": 3,
+  "max_area": 100000,
+  "channel": "gray",
+  "thr_scale": 0.5,
+  "speck_area": 0,
+  "dilate_k": 3,
+  "min_area": 10,
+  "tuned_flow": "D"
+}
